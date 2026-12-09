@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>花得有數 SpendWise AI｜智慧記帳與個人財務管理</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --forest-dark: #1B4332;
+      --forest-mid: #2D6A4F;
+      --forest-soft: #40916C;
+      --mint-bg: #D8F3DC;
+      --mint-tint: #ECFDF3;
+      --page-bg: #F4F6F5;
+      --card-bg: #FFFFFF;
+      --text-main: #111827;
+      --text-muted: #6B7280;
+      --border-color: #E2E8F0;
+      --danger: #C1121F;
+      --warning: #D97706;
+      --sidebar-w: 248px;
+      --bottom-nav-h: 64px;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(27, 67, 50, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--page-bg);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    /* 登入與註冊畫面 */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #F4F6F5 0%, #D8F3DC 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 880px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(27, 67, 50, 0.12);
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      overflow: hidden;
+    }
+    .auth-brand {
+      background: var(--forest-dark);
+      color: #fff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .auth-brand h1 { margin: 8px 0 12px; font-size: 28px; }
+    .auth-brand p { color: #D8F3DC; font-size: 14px; margin: 0 0 20px; }
+    .auth-brand ul { list-style: none; padding: 0; margin: 0; font-size: 14px; color: #E9F5EC; }
+    .auth-brand li { margin-bottom: 10px; }
+    .auth-panel { padding: 36px 32px; }
+
+    /* 主應用程式骨架（電腦左側導覽 + 手機底部導覽） */
+    .app-shell { display: none; min-height: 100vh; }
+    .app-shell.active { display: flex; }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--forest-dark);
+      color: #fff;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      z-index: 30;
+    }
+    .brand-box {
+      padding: 8px 10px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 14px;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand-sub { font-size: 12px; color: #B7E4C7; margin-top: 2px; }
+
+    .nav-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #E2ECE7;
+      padding: 11px 14px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); }
+    .nav-btn.active { background: var(--mint-bg); color: var(--forest-dark); font-weight: 700; }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      padding: 24px 28px 48px;
+      max-width: 1440px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .page-heading { margin: 0; font-size: 24px; color: var(--forest-dark); }
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    /* 卡片與網格 */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-title { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: var(--forest-dark); }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+
+    .kpi-label { font-size: 13px; color: var(--text-muted); }
+    .kpi-value { font-size: 24px; font-weight: 700; margin: 6px 0 2px; color: var(--forest-dark); }
+    .kpi-sub { font-size: 12px; color: var(--forest-mid); }
+
+    /* 按鈕與表單 */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--forest-mid); color: #fff; }
+    .btn-primary:hover { background: var(--forest-dark); }
+    .btn-mint { background: var(--mint-bg); color: var(--forest-dark); }
+    .btn-outline { background: #fff; color: var(--forest-dark); border: 1px solid var(--border-color); }
+    .btn-danger { background: #FEE2E2; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #F9FAFB;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--mint-bg); border-color: var(--forest-mid); color: var(--forest-dark); }
+
+    .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 13px; font-weight: 600; color: #374151; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text-main);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--forest-mid);
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.15);
+    }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .cat-chip {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      text-align: center;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .cat-chip.active { background: var(--forest-mid); color: #fff; border-color: var(--forest-mid); }
+
+    /* 進度條 */
+    .progress-track {
+      height: 10px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill { height: 100%; background: var(--forest-mid); transition: width 0.25s; }
+    .progress-fill.warn { background: var(--warning); }
+    .progress-fill.over { background: var(--danger); }
+
+    /* 表格與明細 */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+    th { color: var(--text-muted); font-weight: 600; font-size: 13px; background: #F9FAFB; }
+    .amt-exp { color: var(--danger); font-weight: 700; }
+    .amt-inc { color: var(--forest-mid); font-weight: 700; }
+
+    /* AI 聊天 */
+    .chat-box {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: #F9FAFB;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      margin-bottom: 12px;
+    }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; font-size: 14px; white-space: pre-line; }
+    .msg-ai { align-self: flex-start; background: var(--mint-bg); color: var(--forest-dark); }
+    .msg-user { align-self: flex-end; background: var(--forest-mid); color: #fff; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    /* 手機版底部導覽與抽屜 */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--bottom-nav-h);
+      background: #fff;
+      border-top: 1px solid var(--border-color);
+      z-index: 40;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .m-nav-btn {
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .m-nav-btn.active { color: var(--forest-dark); font-weight: 700; background: var(--mint-tint); }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 50;
+    }
+    .drawer-backdrop.open { display: flex; align-items: flex-end; }
+    .drawer-sheet {
+      width: 100%;
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .auth-card { grid-template-columns: 1fr; }
+      .auth-brand { padding: 24px; }
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; padding: 16px 14px 86px; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .form-row { grid-template-columns: 1fr; }
+      .cat-grid { grid-template-columns: repeat(2, 1fr); }
+      .mobile-bottom-nav { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1 & 2. 網站首頁 + 登入與註冊頁面 -->
+  <div id="authView" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div>
+          <span style="background:rgba(216,243,220,0.2);padding:4px 10px;border-radius:999px;font-size:12px;">花得有數 SpendWise AI</span>
+          <h1>讓每一分錢<br/>都花得有數</h1>
+          <p>專為四人團隊打造的智慧記帳與個人財務管理平台，支援手機與電腦同步檢視收支、預算與 AI 理財建議。</p>
+          <ul>
+            <li>✅ 財務總覽 Dashboard 與即時收支統計</li>
+            <li>✅ 預算水位警示、儲蓄目標與多維度圖表</li>
+            <li>✅ AI 智慧理財助手一鍵診斷開銷</li>
+          </ul>
+        </div>
+        <div style="font-size:12px;color:#B7E4C7;">
+          快速體驗帳號：小頭（預設已填入，可直接登入）
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="tabs">
+          <button type="button" id="tabLogin" class="tab-btn active" onclick="switchAuthTab('login')">登入帳號</button>
+          <button type="button" id="tabRegister" class="tab-btn" onclick="switchAuthTab('register')">註冊新帳號</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">電子郵件或組員帳號</label>
+            <input id="loginEmail" type="text" value="member1@spendwise.ai" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">密碼</label>
+            <input id="loginPassword" type="password" value="123456" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">登入系統</button>
+          <div style="margin-top:12px;font-size:12px;color:var(--text-muted);">
+            快速切換組員測試：
+            <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('member1@spendwise.ai')">組員一（小頭）</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('member2@spendwise.ai')">組員二</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('member3@spendwise.ai')">組員三</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('member4@spendwise.ai')">組員四</button>
+          </div>
+        </form>
+
+        <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label for="regName">顯示暱稱</label>
+            <input id="regName" type="text" placeholder="例如：阿明" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">電子郵件</label>
+            <input id="regEmail" type="email" placeholder="name@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">設定密碼（至少 6 碼）</label>
+            <input id="regPassword" type="password" minlength="6" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">建立帳號並進入總覽</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主系統（電腦左側導覽 + 9 大功能區） -->
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-title">🌿 花得有數</div>
+        <div class="brand-sub">SpendWise AI 智慧財務</div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-nav="dashboard" onclick="navigate('dashboard')">📊 財務總覽</button>
+        <button class="nav-btn" data-nav="entry" onclick="navigate('entry')">✍️ 收支記帳</button>
+        <button class="nav-btn" data-nav="budget" onclick="navigate('budget')">🎯 預算管理</button>
+        <button class="nav-btn" data-nav="analytics" onclick="navigate('analytics')">📈 消費分析</button>
+        <button class="nav-btn" data-nav="ai" onclick="navigate('ai')">✨ AI 助手</button>
+        <button class="nav-btn" data-nav="goals" onclick="navigate('goals')">🐷 儲蓄目標</button>
+        <button class="nav-btn" data-nav="history" onclick="navigate('history')">🧾 交易紀錄</button>
+        <button class="nav-btn" data-nav="settings" onclick="navigate('settings')">⚙️ 個人設定</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-mint" onclick="navigate('entry')">＋ 快速記一筆</button>
+        <button class="btn btn-outline" style="background:transparent;color:#E2ECE7;border-color:rgba(255,255,255,0.2);" onclick="logout()">登出</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="topbar">
+        <h2 id="pageTitle" class="page-heading">財務總覽 Dashboard</h2>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <input id="monthFilter" type="month" value="2026-12" onchange="refreshAll()" style="width:auto;padding:7px 10px;" />
+          <div class="user-pill">
+            <span>👤</span>
+            <strong id="currentUserName">小頭</strong>
+            <span id="currentCurrencyBadge" style="color:var(--forest-mid);">TWD</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 財務總覽 Dashboard -->
+      <section id="view-dashboard" class="section-view active">
+        <div class="grid-4">
+          <div class="card">
+            <div class="kpi-label">本月總收入</div>
+            <div id="kpiIncome" class="kpi-value amt-inc">$0</div>
+            <div class="kpi-sub">含薪資、兼職與股利</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">本月總支出</div>
+            <div id="kpiExpense" class="kpi-value amt-exp">$0</div>
+            <div id="kpiBudgetRate" class="kpi-sub">預算使用率 0%</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">本月淨結餘</div>
+            <div id="kpiBalance" class="kpi-value">$0</div>
+            <div class="kpi-sub">收入減去支出</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">儲蓄目標總進度</div>
+            <div id="kpiSavings" class="kpi-value">$0</div>
+            <div id="kpiSavingsSub" class="kpi-sub">達成率 0%</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">本月收支與預算概況</h3>
+            <div id="dashBudgetSummary"></div>
+            <div style="margin-top:14px;display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="navigate('entry')">＋ 新增收支</button>
+              <button class="btn btn-outline btn-sm" onclick="navigate('budget')">調整預算</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">AI 本週財務提醒</h3>
+            <div id="dashAiTip" style="background:var(--mint-tint);padding:14px;border-radius:12px;color:var(--forest-dark);font-size:14px;margin-bottom:12px;"></div>
+            <button class="btn btn-mint btn-sm" onclick="navigate('ai')">前往 AI 智慧理財助手 →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 class="card-title" style="margin:0;">近期交易明細</h3>
+            <button class="btn btn-outline btn-sm" onclick="navigate('history')">查看全部紀錄</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>日期</th><th>類型</th><th>分類</th><th>備註</th><th>帳戶</th><th>金額</th></tr>
+              </thead>
+              <tbody id="dashRecentTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 收支記帳頁面 -->
+      <section id="view-entry" class="section-view">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">新增收入或支出</h3>
+            <div class="tabs">
+              <button type="button" id="txTypeExpense" class="tab-btn active" onclick="setTxType('expense')">支出</button>
+              <button type="button" id="txTypeIncome" class="tab-btn" onclick="setTxType('income')">收入</button>
+            </div>
+            <form id="txForm" onsubmit="saveTransaction(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="txAmount">金額</label>
+                  <input id="txAmount" type="number" min="1" step="1" placeholder="例如：180" required />
+                </div>
+                <div class="form-group">
+                  <label for="txDate">日期</label>
+                  <input id="txDate" type="date" required />
+                </div>
+              </div>
+
+              <label>選擇分類</label>
+              <div id="categoryChips" class="cat-grid"></div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="txAccount">支付／收款帳戶</label>
+                  <select id="txAccount">
+                    <option value="行動支付">行動支付</option>
+                    <option value="現金">現金</option>
+                    <option value="信用卡">信用卡</option>
+                    <option value="銀行轉帳">銀行轉帳</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="txNote">備註說明</label>
+                  <input id="txNote" type="text" placeholder="例如：午餐便當、高鐵票、00929配息" />
+                </div>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+                <button type="submit" class="btn btn-primary">儲存這筆紀錄</button>
+                <button type="button" class="btn btn-mint" onclick="aiAutoClassify()">✨ AI 自動分類</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">當月最新記帳預覽</h3>
+            <div id="entryPreviewList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 預算管理頁面 -->
+      <section id="view-budget" class="section-view">
+        <div class="card">
+          <h3 class="card-title">本月總預算與類別上限設定</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="totalBudgetInput">每月總支出預算上限</label>
+              <input id="totalBudgetInput" type="number" min="0" step="100" />
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" onclick="saveBudgets()">儲存預算設定</button>
+            </div>
+          </div>
+          <div id="totalBudgetProgress"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">各消費類別預算執行率</h3>
+          <div id="categoryBudgetList"></div>
+        </div>
+      </section>
+
+      <!-- 6. 消費分析頁面 -->
+      <section id="view-analytics" class="section-view">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">各類別支出佔比</h3>
+            <canvas id="categoryChart" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3 class="card-title">收入 vs. 支出對比</h3>
+            <canvas id="cashflowChart" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. AI 助手頁面 -->
+      <section id="view-ai" class="section-view">
+        <div class="card">
+          <h3 class="card-title">AI 智慧理財助手</h3>
+          <div class="quick-prompts">
+            <button type="button" class="btn btn-sm btn-mint" onclick="askAi('請幫我做本月收支健檢與預算提醒')">📊 本月收支健檢</button>
+            <button type="button" class="btn btn-sm btn-mint" onclick="askAi('有哪些消費類別可以優先控制節流？')">💡 節流建議分析</button>
+            <button type="button" class="btn btn-sm btn-mint" onclick="askAi('評估我目前的儲蓄目標進度')">🎯 儲蓄目標評估</button>
+          </div>
+          <div id="chatBox" class="chat-box"></div>
+          <form style="display:flex;gap:8px;" onsubmit="handleAiSubmit(event)">
+            <input id="aiInput" type="text" placeholder="輸入你的理財問題，例如：這個月外食花費比例如何？" required />
+            <button type="submit" class="btn btn-primary">發送</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 8. 儲蓄目標頁面 -->
+      <section id="view-goals" class="section-view">
+        <div class="card">
+          <h3 class="card-title">建立新儲蓄目標</h3>
+          <form onsubmit="addGoal(event)" class="form-row">
+            <div class="form-group">
+              <label for="goalName">目標名稱</label>
+              <input id="goalName" type="text" placeholder="例如：畢業旅行基金、緊急預備金" required />
+            </div>
+            <div class="form-group">
+              <label for="goalTarget">目標金額</label>
+              <input id="goalTarget" type="number" min="100" step="100" placeholder="30000" required />
+            </div>
+            <div class="form-group">
+              <label for="goalCurrent">目前已存金額</label>
+              <input id="goalCurrent" type="number" min="0" step="100" value="0" required />
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">＋ 新增目標</button>
+            </div>
+          </form>
+        </div>
+        <div id="goalsList" class="grid-2"></div>
+      </section>
+
+      <!-- 交易紀錄管理 -->
+      <section id="view-history" class="section-view">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 class="card-title" style="margin:0;">完整交易紀錄</h3>
+            <div style="display:flex;gap:8px;">
+              <input id="searchKeyword" type="text" placeholder="搜尋備註或分類..." oninput="renderHistory()" style="width:180px;padding:7px 10px;" />
+              <button type="button" class="btn btn-sm btn-outline" onclick="exportCsv()">匯出 CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>日期</th><th>類型</th><th>分類</th><th>備註</th><th>帳戶</th><th>金額</th><th>操作</th></tr>
+              </thead>
+              <tbody id="historyTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. 個人設定頁面 -->
+      <section id="view-settings" class="section-view">
+        <div class="card">
+          <h3 class="card-title">個人偏好與帳號設定</h3>
+          <form onsubmit="saveSettings(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prefName">顯示暱稱</label>
+                <input id="prefName" type="text" required />
+              </div>
+              <div class="form-group">
+                <label for="prefCurrency">顯示幣別</label>
+                <select id="prefCurrency">
+                  <option value="TWD">TWD（新台幣）</option>
+                  <option value="USD">USD（美元）</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">儲存設定</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 手機版底部導覽列 -->
+  <nav id="mobileNav" class="mobile-bottom-nav">
+    <button class="m-nav-btn active" data-mnav="dashboard" onclick="navigate('dashboard')">📊<span>總覽</span></button>
+    <button class="m-nav-btn" data-mnav="entry" onclick="navigate('entry')">✍️<span>記帳</span></button>
+    <button class="m-nav-btn" data-mnav="analytics" onclick="navigate('analytics')">📈<span>分析</span></button>
+    <button class="m-nav-btn" data-mnav="ai" onclick="navigate('ai')">✨<span>AI</span></button>
+    <button class="m-nav-btn" onclick="toggleDrawer(true)">☰<span>更多</span></button>
+  </nav>
+
+  <!-- 手機版「更多」抽屜 -->
+  <div id="moreDrawer" class="drawer-backdrop" onclick="if(event.target===this)toggleDrawer(false)">
+    <div class="drawer-sheet">
+      <button class="btn btn-outline" onclick="navigate('budget');toggleDrawer(false)">🎯 預算管理</button>
+      <button class="btn btn-outline" onclick="navigate('goals');toggleDrawer(false)">🐷 儲蓄目標</button>
+      <button class="btn btn-outline" onclick="navigate('history');toggleDrawer(false)">🧾 交易紀錄</button>
+      <button class="btn btn-outline" onclick="navigate('settings');toggleDrawer(false)">⚙️ 個人設定</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'spendwise_ai_state_v1';
+    const EXPENSE_CATS = ['飲食', '交通', '購物', '娛樂', '居住', '醫療', '學習', '其他'];
+    const INCOME_CATS = ['薪資', '兼職', '投資股利', '獎學金', '其他'];
+
+    const defaultState = {
+      sessionUser: 'member1@spendwise.ai',
+      loggedIn: false,
+      users: {
+        'member1@spendwise.ai': { name: '小頭', currency: 'TWD' },
+        'member2@spendwise.ai': { name: '組員二', currency: 'TWD' },
+        'member3@spendwise.ai': { name: '組員三', currency: 'TWD' },
+        'member4@spendwise.ai': { name: '組員四', currency: 'TWD' }
+      },
+      dataByUser: {
+        'member1@spendwise.ai': {
+          totalBudget: 20000,
+          categoryBudgets: { '飲食': 8000, '交通': 2500, '購物': 4000, '娛樂': 3000 },
+          transactions: [
+            { id: 1, date: '2026-12-09', type: 'expense', category: '飲食', note: '晚餐與飲料', account: '行動支付', amount: 185 },
+            { id: 2, date: '2026-12-08', type: 'expense', category: '交通', note: '捷運與公車通勤', account: '行動支付', amount: 120 },
+            { id: 3, date: '2026-12-05', type: 'income', category: '兼職', note: '專案協助費用', account: '銀行轉帳', amount: 6500 },
+            { id: 4, date: '2026-12-03', type: 'expense', category: '學習', note: '會計與程式參考書', account: '信用卡', amount: 950 }
+          ],
+          goals: [
+            { id: 1, name: '畢業旅行基金', target: 30000, current: 12500 },
+            { id: 2, name: '緊急預備金', target: 50000, current: 28000 }
+          ],
+          chat: [
+            { role: 'ai', text: '哈囉！我是花得有數 AI 智慧理財助手。你可以點選上方快捷指令，或直接問我本月收支與預算建議。' }
+          ]
+        }
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    let txType = 'expense';
+    let selectedCategory = '飲食';
+    let catChart = null;
+    let cfChart = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function ensureUserData(email) {
+      if (!state.dataByUser[email]) {
+        state.dataByUser[email] = {
+          totalBudget: 18000,
+          categoryBudgets: { '飲食': 7000, '交通': 2000, '購物': 3500, '娛樂': 2500 },
+          transactions: [],
+          goals: [{ id: 1, name: '個人儲蓄目標', target: 20000, current: 3000 }],
+          chat: [{ role: 'ai', text: '歡迎使用花得有數 SpendWise AI！開始記錄收支後，我就能為你分析消費趨勢。' }]
+        };
+      }
+      return state.dataByUser[email];
+    }
+
+    function fmtMoney(n) {
+      const u = state.users[state.sessionUser] || { currency: 'TWD' };
+      const prefix = u.currency === 'USD' ? 'US$' : '$';
+      return `${prefix}${Number(n || 0).toLocaleString()}`;
+    }
+
+    function switchAuthTab(mode) {
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
+    }
+
+    function quickFill(email) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = '123456';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      if (!state.users[email]) {
+        state.users[email] = { name: email.split('@')[0] || '組員', currency: 'TWD' };
+      }
+      ensureUserData(email);
+      state.sessionUser = email;
+      state.loggedIn = true;
+      saveState();
+      enterApp();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      state.users[email] = { name, currency: 'TWD' };
+      ensureUserData(email);
+      state.sessionUser = email;
+      state.loggedIn = true;
+      saveState();
+      enterApp();
+    }
+
+    function logout() {
+      state.loggedIn = false;
+      saveState();
+      document.getElementById('appShell').classList.remove('active');
+      document.getElementById('mobileNav').style.display = 'none';
+      document.getElementById('authView').style.display = 'flex';
+    }
+
+    function enterApp() {
+      document.getElementById('authView').style.display = 'none';
+      document.getElementById('appShell').classList.add('active');
+      if (window.innerWidth <= 820) {
+        document.getElementById('mobileNav').style.display = 'flex';
+      }
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      renderCategoryChips();
+      refreshAll();
+    }
+
+    const pageTitles = {
+      dashboard: '財務總覽 Dashboard',
+      entry: '收入與支出記帳',
+      budget: '預算管理',
+      analytics: '消費分析圖表',
+      ai: 'AI 智慧理財助手',
+      goals: '儲蓄目標',
+      history: '交易紀錄',
+      settings: '個人設定'
+    };
+
+    function navigate(viewName) {
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add('active');
+      document.getElementById('pageTitle').textContent = pageTitles[viewName] || '花得有數';
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === viewName));
+      document.querySelectorAll('.m-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mnav === viewName));
+
+      if (viewName === 'analytics') renderCharts();
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('moreDrawer').classList.toggle('open', open);
+    }
+
+    function setTxType(type) {
+      txType = type;
+      document.getElementById('txTypeExpense').classList.toggle('active', type === 'expense');
+      document.getElementById('txTypeIncome').classList.toggle('active', type === 'income');
+      const list = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+      selectedCategory = list[0];
+      renderCategoryChips();
+    }
+
+    function renderCategoryChips() {
+      const list = txType === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+      const box = document.getElementById('categoryChips');
+      box.innerHTML = list.map(c => `
+        <button type="button" class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>
+      `).join('');
+    }
+
+    function selectCategory(c) {
+      selectedCategory = c;
+      renderCategoryChips();
+    }
+
+    function aiAutoClassify() {
+      const note = document.getElementById('txNote').value;
+      if (txType === 'expense') {
+        if (/餐|飯|麵|咖啡|飲料|超商|食|午餐|晚餐/.test(note)) selectedCategory = '飲食';
+        else if (/捷運|公車|高鐵|台鐵|油|停車|Uber| taxi|機票/i.test(note)) selectedCategory = '交通';
+        else if (/書|課|學費|課程|筆記/.test(note)) selectedCategory = '學習';
+        else if (/電影|遊戲|KTV|旅遊|票/.test(note)) selectedCategory = '娛樂';
+        else selectedCategory = '購物';
+      }
+      renderCategoryChips();
+    }
+
+    function saveTransaction(e) {
+      e.preventDefault();
+      const uData = ensureUserData(state.sessionUser);
+      const amount = Number(document.getElementById('txAmount').value);
+      const date = document.getElementById('txDate').value;
+      const account = document.getElementById('txAccount').value;
+      const note = document.getElementById('txNote').value.trim() || selectedCategory;
+
+      uData.transactions.unshift({
+        id: Date.now(),
+        date,
+        type: txType,
+        category: selectedCategory,
+        note,
+        account,
+        amount
+      });
+      saveState();
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      refreshAll();
+    }
+
+    function deleteTransaction(id) {
+      const uData = ensureUserData(state.sessionUser);
+      uData.transactions = uData.transactions.filter(t => t.id !== id);
+      saveState();
+      refreshAll();
+    }
+
+    function refreshAll() {
+      const user = state.users[state.sessionUser] || { name: '組員', currency: 'TWD' };
+      const uData = ensureUserData(state.sessionUser);
+      const month = document.getElementById('monthFilter').value;
+
+      document.getElementById('currentUserName').textContent = user.name;
+      document.getElementById('currentCurrencyBadge').textContent = user.currency;
+      document.getElementById('prefName').value = user.name;
+      document.getElementById('prefCurrency').value = user.currency;
+
+      const monthTx = uData.transactions.filter(t => !month || t.date.startsWith(month));
+      const income = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const balance = income - expense;
+      const budgetRate = uData.totalBudget > 0 ? Math.round((expense / uData.totalBudget) * 100) : 0;
+
+      const goalCurrent = uData.goals.reduce((s, g) => s + g.current, 0);
+      const goalTarget = uData.goals.reduce((s, g) => s + g.target, 0);
+      const goalRate = goalTarget > 0 ? Math.round((goalCurrent / goalTarget) * 100) : 0;
+
+      document.getElementById('kpiIncome').textContent = fmtMoney(income);
+      document.getElementById('kpiExpense').textContent = fmtMoney(expense);
+      document.getElementById('kpiBudgetRate').textContent = `總預算使用率 ${budgetRate}%（上限 ${fmtMoney(uData.totalBudget)}）`;
+      document.getElementById('kpiBalance').textContent = fmtMoney(balance);
+      document.getElementById('kpiSavings').textContent = fmtMoney(goalCurrent);
+      document.getElementById('kpiSavingsSub').textContent = `目標總額 ${fmtMoney(goalTarget)}（${goalRate}%）`;
+
+      document.getElementById('dashBudgetSummary').innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span>本月總支出 ${fmtMoney(expense)} / 預算 ${fmtMoney(uData.totalBudget)}</span>
+          <strong>${budgetRate}%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${budgetRate > 100 ? 'over' : budgetRate >= 80 ? 'warn' : ''}" style="width:${Math.min(budgetRate, 100)}%"></div>
+        </div>
+      `;
+
+      const topCat = Object.entries(
+        monthTx.filter(t => t.type === 'expense').reduce((acc, t) => {
+          acc[t.category] = (acc[t.category] || 0) + t.amount;
+          return acc;
+        }, {})
+      ).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('dashAiTip').textContent = topCat
+        ? `目前本月最大支出類別為「${topCat[0]}」（${fmtMoney(topCat[1])}），佔總支出 ${expense ? Math.round((topCat[1] / expense) * 100) : 0}%。建議搭配預算上限追蹤每週花費。`
+        : '本月尚無支出紀錄，記帳後 AI 將自動為你分析消費結構與節流建議。';
+
+      const recentRows = monthTx.slice(0, 5).map(t => `
+        <tr>
+          <td>${t.date}</td>
+          <td>${t.type === 'income' ? '收入' : '支出'}</td>
+          <td>${t.category}</td>
+          <td>${t.note}</td>
+          <td>${t.account}</td>
+          <td class="${t.type === 'income' ? 'amt-inc' : 'amt-exp'}">${t.type === 'income' ? '+' : '-'}${fmtMoney(t.amount)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('dashRecentTable').innerHTML = recentRows || '<tr><td colspan="6">尚無紀錄</td></tr>';
+
+      document.getElementById('entryPreviewList').innerHTML = monthTx.slice(0, 6).map(t => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);font-size:13px;">
+          <div><strong>[${t.category}]</strong> ${t.note} <span style="color:var(--text-muted);">(${t.date})</span></div>
+          <span class="${t.type === 'income' ? 'amt-inc' : 'amt-exp'}">${t.type === 'income' ? '+' : '-'}${fmtMoney(t.amount)}</span>
+        </div>
+      `).join('') || '<p style="color:var(--text-muted);font-size:13px;">目前尚無記帳資料。</p>';
+
+      renderBudget(monthTx, expense, budgetRate);
+      renderGoals();
+      renderHistory();
+      renderChat();
+      if (document.getElementById('view-analytics').classList.contains('active')) renderCharts();
+    }
+
+    function renderBudget(monthTx, expense, budgetRate) {
+      const uData = ensureUserData(state.sessionUser);
+      document.getElementById('totalBudgetInput').value = uData.totalBudget;
+      document.getElementById('totalBudgetProgress').innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span>已支出 ${fmtMoney(expense)} / 剩餘 ${fmtMoney(Math.max(uData.totalBudget - expense, 0))}</span>
+          <strong>${budgetRate}%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${budgetRate > 100 ? 'over' : budgetRate >= 80 ? 'warn' : ''}" style="width:${Math.min(budgetRate, 100)}%"></div>
+        </div>
+      `;
+
+      const catSpent = monthTx.filter(t => t.type === 'expense').reduce((acc, t) => {
+        acc[t.category] = (acc[t.category] || 0) + t.amount;
+        return acc;
+      }, {});
+
+      document.getElementById('categoryBudgetList').innerHTML = Object.entries(uData.categoryBudgets).map(([cat, limit]) => {
+        const spent = catSpent[cat] || 0;
+        const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+        return `
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;">
+              <strong>${cat}</strong>
+              <span>${fmtMoney(spent)} / ${fmtMoney(limit)}（${pct}%）</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${pct > 100 ? 'over' : pct >= 80 ? 'warn' : ''}" style="width:${Math.min(pct, 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveBudgets() {
+      const uData = ensureUserData(state.sessionUser);
+      uData.totalBudget = Number(document.getElementById('totalBudgetInput').value) || 0;
+      saveState();
+      refreshAll();
+    }
+
+    function renderCharts() {
+      const uData = ensureUserData(state.sessionUser);
+      const month = document.getElementById('monthFilter').value;
+      const monthTx = uData.transactions.filter(t => !month || t.date.startsWith(month));
+
+      const catMap = {};
+      monthTx.filter(t => t.type === 'expense').forEach(t => {
+        catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+      });
+
+      const inc = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const exp = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+
+      if (catChart) catChart.destroy();
+      catChart = new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catMap).length ? Object.keys(catMap) : ['尚無支出'],
+          datasets: [{
+            data: Object.keys(catMap).length ? Object.values(catMap) : [1],
+            backgroundColor: ['#1B4332', '#2D6A4F', '#40916C', '#74C69D', '#95D5B2', '#B7E4C7', '#D97706', '#6B7280']
+          }]
+        }
+      });
+
+      if (cfChart) cfChart.destroy();
+      cfChart = new Chart(document.getElementById('cashflowChart'), {
+        type: 'bar',
+        data: {
+          labels: ['本月收入', '本月支出'],
+          datasets: [{
+            label: '金額',
+            data: [inc, exp],
+            backgroundColor: ['#2D6A4F', '#C1121F']
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderChat() {
+      const uData = ensureUserData(state.sessionUser);
+      document.getElementById('chatBox').innerHTML = uData.chat.map(m => `
+        <div class="msg ${m.role === 'ai' ? 'msg-ai' : 'msg-user'}">${m.text}</div>
+      `).join('');
+    }
+
+    function askAi(question) {
+      const uData = ensureUserData(state.sessionUser);
+      const month = document.getElementById('monthFilter').value;
+      const monthTx = uData.transactions.filter(t => !month || t.date.startsWith(month));
+      const inc = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const exp = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const reply = `【AI 分析回應】針對「${question}」：\n• 選定月份收入 ${fmtMoney(inc)}、支出 ${fmtMoney(exp)}、淨結餘 ${fmtMoney(inc - exp)}。\n• 建議每週檢視一次最高支出類別，並將剩餘結餘優先撥入儲蓄目標。`;
+      uData.chat.push({ role: 'user', text: question }, { role: 'ai', text: reply });
+      saveState();
+      renderChat();
+    }
+
+    function handleAiSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      askAi(q);
+    }
+
+    function addGoal(e) {
+      e.preventDefault();
+      const uData = ensureUserData(state.sessionUser);
+      uData.goals.push({
+        id: Date.now(),
+        name: document.getElementById('goalName').value.trim(),
+        target: Number(document.getElementById('goalTarget').value),
+        current: Number(document.getElementById('goalCurrent').value)
+      });
+      saveState();
+      e.target.reset();
+      refreshAll();
+    }
+
+    function depositGoal(id, delta) {
+      const uData = ensureUserData(state.sessionUser);
+      const g = uData.goals.find(x => x.id === id);
+      if (g) {
+        g.current = Math.max(0, g.current + delta);
+        saveState();
+        refreshAll();
+      }
+    }
+
+    function renderGoals() {
+      const uData = ensureUserData(state.sessionUser);
+      document.getElementById('goalsList').innerHTML = uData.goals.map(g => {
+        const pct = g.target > 0 ? Math.min(Math.round((g.current / g.target) * 100), 100) : 0;
+        return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 class="card-title" style="margin:0;">${g.name}</h3>
+              <strong>${pct}%</strong>
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">
+              已累積 ${fmtMoney(g.current)} / 目標 ${fmtMoney(g.target)}
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-sm btn-mint" onclick="depositGoal(${g.id}, 1000)">＋ 存入 1,000</button>
+              <button class="btn btn-sm btn-outline" onclick="depositGoal(${g.id}, 5000)">＋ 存入 5,000</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const uData = ensureUserData(state.sessionUser);
+      const kw = (document.getElementById('searchKeyword').value || '').trim().toLowerCase();
+      const rows = uData.transactions.filter(t => !kw || t.note.toLowerCase().includes(kw) || t.category.toLowerCase().includes(kw));
+      document.getElementById('historyTable').innerHTML = rows.map(t => `
+        <tr>
+          <td>${t.date}</td>
+          <td>${t.type === 'income' ? '收入' : '支出'}</td>
+          <td>${t.category}</td>
+          <td>${t.note}</td>
+          <td>${t.account}</td>
+          <td class="${t.type === 'income' ? 'amt-inc' : 'amt-exp'}">${t.type === 'income' ? '+' : '-'}${fmtMoney(t.amount)}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="deleteTransaction(${t.id})">刪除</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7">查無符合的交易紀錄</td></tr>';
+    }
+
+    function exportCsv() {
+      const uData = ensureUserData(state.sessionUser);
+      const lines = ['日期,類型,分類,備註,帳戶,金額'];
+      uData.transactions.forEach(t => {
+        lines.push(`${t.date},${t.type},${t.category},"${t.note.replace(/"/g, '""')}",${t.account},${t.amount}`);
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'spendwise_transactions.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      const user = state.users[state.sessionUser];
+      user.name = document.getElementById('prefName').value.trim() || '組員';
+      user.currency = document.getElementById('prefCurrency').value;
+      saveState();
+      refreshAll();
+    }
+
+    if (state.loggedIn) enterApp();
+  </script>
+</body>
+</html>
